@@ -1,0 +1,23 @@
+# Render Blueprint — Insider League API + Managed PostgreSQL
+# Apply via: https://dashboard.render.com → "New" → "Blueprint" → connect repo.
+# The API container runs database migrations on startup, so no manual seeding is needed.
+services:
+  - type: web
+    name: insider-league-api
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /health
+    envVars:
+      - key: HTTP_ADDR
+        value: ":8080"
+      - key: DATABASE_URL
+        fromDatabase:
+          name: insider-db
+          property: connectionString
+
+databases:
+  - name: insider-db
+    plan: free
+    databaseName: insider
+    user: insider

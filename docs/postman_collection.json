@@ -1,0 +1,81 @@
+{
+  "info": {
+    "name": "Insider League Simulation",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Insider Case — Premier League 6-team simulation. Set the {{baseUrl}} variable to http://localhost:8080 before use."
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:8080" },
+    { "key": "leagueId", "value": "1" },
+    { "key": "matchId", "value": "1" }
+  ],
+  "item": [
+    {
+      "name": "Health",
+      "request": { "method": "GET", "url": "{{baseUrl}}/health" }
+    },
+    {
+      "name": "List teams",
+      "request": { "method": "GET", "url": "{{baseUrl}}/api/teams" }
+    },
+    {
+      "name": "Create league (default Big Six)",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/leagues",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "{\n  \"name\": \"Insider PL Simulation\"\n}" }
+      }
+    },
+    {
+      "name": "Create league (custom team set)",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/leagues",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "{\n  \"name\": \"Top 4 Mini League\",\n  \"teamIds\": [1, 2, 3, 4]\n}" }
+      }
+    },
+    {
+      "name": "Get league",
+      "request": { "method": "GET", "url": "{{baseUrl}}/api/leagues/{{leagueId}}" }
+    },
+    {
+      "name": "Standings",
+      "request": { "method": "GET", "url": "{{baseUrl}}/api/leagues/{{leagueId}}/standings" }
+    },
+    {
+      "name": "Matches (all)",
+      "request": { "method": "GET", "url": "{{baseUrl}}/api/leagues/{{leagueId}}/matches" }
+    },
+    {
+      "name": "Matches (week 4)",
+      "request": { "method": "GET", "url": "{{baseUrl}}/api/leagues/{{leagueId}}/matches?week=4" }
+    },
+    {
+      "name": "Play next week",
+      "request": { "method": "POST", "url": "{{baseUrl}}/api/leagues/{{leagueId}}/play-next" }
+    },
+    {
+      "name": "Play all remaining weeks",
+      "request": { "method": "POST", "url": "{{baseUrl}}/api/leagues/{{leagueId}}/play-all" }
+    },
+    {
+      "name": "Championship predictions (Monte Carlo)",
+      "request": { "method": "GET", "url": "{{baseUrl}}/api/leagues/{{leagueId}}/predictions" }
+    },
+    {
+      "name": "Reset league",
+      "request": { "method": "POST", "url": "{{baseUrl}}/api/leagues/{{leagueId}}/reset" }
+    },
+    {
+      "name": "Edit match result",
+      "request": {
+        "method": "PUT",
+        "url": "{{baseUrl}}/api/matches/{{matchId}}",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "{\n  \"homeGoals\": 3,\n  \"awayGoals\": 1\n}" }
+      }
+    }
+  ]
+}

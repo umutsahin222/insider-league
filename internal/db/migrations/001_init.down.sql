@@ -1,0 +1,4 @@
+DROP INDEX IF EXISTS idx_matches_league_week;
+DROP TABLE IF EXISTS matches;
+DROP TABLE IF EXISTS leagues;
+DROP TABLE IF EXISTS teams;
