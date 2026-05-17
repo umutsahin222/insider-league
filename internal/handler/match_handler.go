@@ -1,6 +1,7 @@
 package handler
 
 import (
+	"errors"
 	"net/http"
 
 	"github.com/gin-gonic/gin"
@@ -42,7 +43,12 @@ func (h *MatchHandler) EditMatch(c *gin.Context) {
 	}
 	match, err := h.leagues.EditMatch(c.Request.Context(), id, req.HomeGoals, req.AwayGoals)
 	if err != nil {
-		writeError(c, http.StatusBadRequest, err)
+		switch {
+		case errors.Is(err, service.ErrMatchNotPlayed):
+			writeError(c, http.StatusUnprocessableEntity, err)
+		default:
+			writeError(c, http.StatusBadRequest, err)
+		}
 		return
 	}
 	if match == nil {

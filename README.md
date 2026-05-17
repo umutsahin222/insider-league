@@ -42,27 +42,82 @@ docker compose up --build
 
 ## Mimari
 
-```
-cmd/server/main.go                  ← DI wiring, graceful shutdown
-└── internal/
-    ├── domain/                     ← entity'ler + interface kontratları
-    │   └── ports.go                ← TeamRepository, MatchRepository,
-    │                                  LeagueRepository, MatchSimulator,
-    │                                  Predictor, StandingsCalculator,
-    │                                  FixtureGenerator
-    ├── repository/postgres/        ← pgx-tabanlı concrete implementations
-    ├── service/
-    │   ├── fixture.go              ← circle-method round-robin
-    │   ├── simulator.go            ← Knuth Poisson + strength-based XG
-    │   ├── standings.go            ← Premier League sıralama
-    │   ├── league.go               ← play-next / play-all / edit / reset
-    │   └── predictor.go            ← Monte Carlo (10k iterasyon)
-    ├── handler/                    ← Gin HTTP handler'lar + router
-    ├── db/postgres.go              ← pgxpool wrapper
-    └── config/config.go            ← env okuma
+```mermaid
+flowchart LR
+    Client[Postman / curl] -->|HTTP| Handler
+
+    subgraph API["insider-league-api (Go)"]
+        Handler[Gin Handlers<br/>league_handler · match_handler]
+        Service[Service Layer<br/>LeagueService · MonteCarloPredictor]
+        Domain[Domain Ports<br/>TeamRepo · MatchRepo · LeagueRepo<br/>Simulator · Predictor · FixtureGen]
+        Repo[Postgres Repositories<br/>pgx-based]
+        Fixture[FixtureGenerator<br/>circle-method round-robin]
+        Sim[PoissonSimulator<br/>strength-weighted XG]
+        Stand[StandingsCalculator<br/>Premier League rules + H2H]
+
+        Handler --> Service
+        Service -->|interfaces| Domain
+        Service --> Fixture
+        Service --> Sim
+        Service --> Stand
+        Domain <-.implements.-> Repo
+    end
+
+    Repo -->|SQL| DB[(PostgreSQL<br/>teams · leagues · matches)]
 ```
 
-Servis katmanı struct composition kullanır; örneğin `LeagueService` repository ve simulator interface'lerini constructor üzerinden alır. Bu yapı sayesinde test'lerde mock'lanabilir veya farklı bir DB ile değiştirilebilir.
+Servis katmanı struct composition kullanır; `LeagueService` ve `MonteCarloPredictor` repository ve simulator'ı [`internal/domain/ports.go`](internal/domain/ports.go) içindeki interface'ler üzerinden constructor DI ile alır. Bu sayede repository'leri swap'lemek (örneğin tests'te in-memory fake) tek bir constructor parametresiyle mümkün.
+
+### Dizin Yapısı
+
+```
+cmd/server/main.go                  ← DI wiring, graceful shutdown
+internal/
+├── domain/                         ← entity'ler + interface kontratları
+│   └── ports.go                    ← TeamRepository, MatchRepository,
+│                                     LeagueRepository, MatchSimulator,
+│                                     Predictor, StandingsCalculator,
+│                                     FixtureGenerator
+├── repository/postgres/            ← pgx-tabanlı concrete implementations
+├── service/
+│   ├── fixture.go                  ← circle-method round-robin
+│   ├── simulator.go                ← Knuth Poisson + strength-based XG
+│   ├── standings.go                ← Premier League sıralama (Pts→GD→GF→H2H→Name)
+│   ├── league.go                   ← play-next / play-all / edit / reset
+│   └── predictor.go                ← Monte Carlo (10k iterasyon)
+├── handler/                        ← Gin HTTP handler'lar + router
+├── db/
+│   ├── postgres.go                 ← pgxpool wrapper
+│   ├── migrate.go                  ← go:embed migration runner
+│   └── migrations/                 ← SQL schema + seed
+└── config/config.go                ← env okuma
+```
+
+### Akış: Maç Simülasyonu
+
+```mermaid
+sequenceDiagram
+    participant C as Client
+    participant H as Gin Handler
+    participant LS as LeagueService
+    participant Sim as PoissonSimulator
+    participant DB as PostgreSQL
+
+    C->>H: POST /api/leagues/:id/play-next
+    H->>LS: PlayNext(ctx, leagueId)
+    LS->>DB: ListByWeek(leagueId, nextWeek)
+    DB-->>LS: 3 fixture rows
+    loop her maç için
+        LS->>Sim: Simulate(home, away)
+        Sim-->>LS: (homeGoals, awayGoals)
+        LS->>DB: UpdateScore(matchId, hg, ag)
+    end
+    LS->>DB: UpdateProgress(leagueId, week, status)
+    LS-->>H: oynanan maçlar
+    H->>LS: Standings(leagueId)
+    LS-->>H: güncel tablo
+    H-->>C: {leagueId, week, matches, standings}
+```
 
 ## Endpoint'ler
 

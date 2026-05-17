@@ -184,11 +184,28 @@ func (s *LeagueService) Reset(ctx context.Context, leagueID int) error {
 	return s.leagueRepo.UpdateProgress(ctx, leagueID, 0, domain.LeaguePending)
 }
 
+// ErrMatchNotPlayed is returned by EditMatch when a caller attempts to
+// modify the result of a fixture that has not been played yet. The PDF's
+// Extras section talks about editing "the results of the matches" — there
+// is no result to edit until the match has been simulated. Handlers map
+// this to HTTP 422 Unprocessable Entity.
+var ErrMatchNotPlayed = errors.New("match has not been played yet; play the week first")
+
 // EditMatch updates an already-played match score. Standings and
 // predictions read from these rows, so they reflect the edit immediately.
 func (s *LeagueService) EditMatch(ctx context.Context, matchID, home, away int) (*domain.Match, error) {
 	if home < 0 || away < 0 {
 		return nil, errors.New("goals must be non-negative")
+	}
+	existing, err := s.matchRepo.GetByID(ctx, matchID)
+	if err != nil {
+		return nil, err
+	}
+	if existing == nil {
+		return nil, errors.New("match not found")
+	}
+	if !existing.Played {
+		return nil, ErrMatchNotPlayed
 	}
 	if err := s.matchRepo.UpdateScore(ctx, matchID, home, away); err != nil {
 		return nil, err
