@@ -11,6 +11,10 @@ Insider Development Intern Hiring Day case study'si için **Go + Gin + PostgreSQ
 - Maç sonuçları **PUT** ile düzenlenebilir; lig tablosu ve tahminler otomatik yenilenir
 - Interface-based design + struct composition (zorunlu gereksinim) — domain katmanı her şeyi `ports.go` üzerinden enjekte alır
 
+## Cloud Deploy
+
+Bu repo Render Blueprint ([`render.yaml`](render.yaml)) ile hazırdır. Tek tıkla deploy talimatları için [DEPLOYMENT.md](DEPLOYMENT.md).
+
 ## Hızlı Başlangıç (Docker Compose)
 
 ```bash
